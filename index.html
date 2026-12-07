@@ -26,6 +26,46 @@
       <p>Carregando…</p>
     </section>
 
+    <!-- Escolha da forma de entrada -->
+    <section id="tela-escolha" hidden>
+      <div class="cartao">
+        <h1>Como você quer entrar?</h1>
+        <button type="button" class="btn opcao" id="btn-ir-autenticado">
+          <span class="opcao-titulo">🔐 Acesso Autenticado</span>
+          <span class="opcao-desc">Com e-mail e senha cadastrados</span>
+        </button>
+        <button type="button" class="btn btn-secundario opcao" id="btn-ir-sem-cadastro">
+          <span class="opcao-titulo">📄 Sem Cadastro</span>
+          <span class="opcao-desc">Tenho uma audiência marcada e recebi o código na intimação</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Sem Cadastro / Sem Autenticação -->
+    <section id="tela-sem-cadastro" class="cartao" hidden>
+      <h1>Sem Cadastro</h1>
+      <form id="form-processo" novalidate>
+        <label>Número do processo
+          <input type="text" id="campo-processo" inputmode="numeric" autocomplete="off"
+                 placeholder="0000000-00.0000.0.00.0000" maxlength="25">
+        </label>
+        <p class="sutil dica">Pode digitar ou colar. Os pontos e o traço entram sozinhos.</p>
+        <button type="submit" class="btn" id="btn-processo">Continuar</button>
+      </form>
+      <form id="form-codigo" novalidate hidden>
+        <p>Processo <strong id="processo-confirmado"></strong></p>
+        <label>Código da intimação
+          <input type="text" id="campo-codigo" autocomplete="off" autocapitalize="characters"
+                 placeholder="7 letras e números" maxlength="7">
+        </label>
+        <p class="sutil dica">É o código individual que veio na intimação da audiência (7 letras e números, sem pontos ou traços).</p>
+        <button type="submit" class="btn" id="btn-codigo">Entrar na sala de espera</button>
+        <button type="button" class="btn-link" id="btn-trocar-processo">Usar outro número de processo</button>
+      </form>
+      <p id="msg-sem-cadastro" class="mensagem" role="status"></p>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar">← Voltar</button></p>
+    </section>
+
     <!-- Login -->
     <section id="tela-login" class="cartao" hidden>
       <h1 id="login-titulo">Entrar</h1>
@@ -45,6 +85,7 @@
       <div class="separador"><span id="separador-texto">Primeira vez aqui?</span></div>
       <button type="button" class="btn btn-secundario" id="lnk-modo-criar">Criar conta</button>
       <button type="button" class="btn btn-secundario" id="lnk-modo-entrar" hidden>Já tenho conta: entrar</button>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar">← Voltar</button></p>
     </section>
 
     <!-- Nova senha (vindo do link de recuperação) -->
@@ -59,22 +100,44 @@
       <p id="msg-nova-senha" class="mensagem" role="status"></p>
     </section>
 
-    <!-- Início -->
-    <section id="tela-inicio" hidden>
+    <!-- Sala de espera - audiências -->
+    <section id="tela-sala-espera" hidden>
       <div class="cartao">
-        <h1>Olá<span id="saudacao-nome"></span>!</h1>
-        <p class="sutil">Você entrou como <strong id="email-usuario"></strong>.</p>
+        <h1>Sala de espera - audiências</h1>
+        <p id="sala-quem" class="sutil"></p>
+        <p id="sala-processo"></p>
       </div>
       <div class="cartao vazio">
-        <p>O Hub ainda está vazio.</p>
-        <p class="sutil">As funções serão acrescentadas aqui, uma a uma.</p>
+        <p>🚧 Em construção</p>
+        <p class="sutil">Esta sala ainda vai ser especificada.</p>
+      </div>
+    </section>
+
+    <!-- Área interna (Gestor, Equipe, Mediador, Estudante, Professor) -->
+    <section id="tela-area-interna" hidden>
+      <div class="cartao">
+        <h1>Área interna</h1>
+        <p class="sutil">Você entrou como <strong class="email-usuario"></strong> (<span class="perfil-usuario"></span>).</p>
+      </div>
+      <div class="cartao vazio">
+        <p>🚧 Em construção</p>
+        <p class="sutil">Esta tela ainda vai ser especificada.</p>
+      </div>
+    </section>
+
+    <!-- Logado, mas ainda sem perfil definido -->
+    <section id="tela-sem-perfil" hidden>
+      <div class="cartao">
+        <h1>Olá!</h1>
+        <p class="sutil">Você entrou como <strong class="email-usuario"></strong>.</p>
+        <p>Seu perfil ainda não foi definido pela gestão do Hub. Assim que for, esta tela vai levar você ao lugar certo.</p>
       </div>
     </section>
   </main>
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 07/12/2026 (2)</span>
+    <span id="versao">v. 07/12/2026 (3)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>
