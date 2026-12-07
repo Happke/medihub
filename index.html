@@ -40,10 +40,11 @@
       </form>
       <p id="msg-login" class="mensagem" role="status"></p>
       <p class="alternativas">
-        <button type="button" class="btn-link" id="lnk-modo-entrar" hidden>Já tenho conta: entrar</button>
-        <button type="button" class="btn-link" id="lnk-modo-criar">Criar conta</button>
         <button type="button" class="btn-link" id="lnk-modo-esqueci">Esqueci a senha</button>
       </p>
+      <div class="separador"><span id="separador-texto">Primeira vez aqui?</span></div>
+      <button type="button" class="btn btn-secundario" id="lnk-modo-criar">Criar conta</button>
+      <button type="button" class="btn btn-secundario" id="lnk-modo-entrar" hidden>Já tenho conta: entrar</button>
     </section>
 
     <!-- Nova senha (vindo do link de recuperação) -->
@@ -73,7 +74,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 07/12/2026</span>
+    <span id="versao">v. 07/12/2026 (2)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>
