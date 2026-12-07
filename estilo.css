@@ -95,3 +95,5 @@ input:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
 #processo-confirmado { white-space: nowrap; }
 .btn, .opcao { min-height: 48px; }
 * { -webkit-tap-highlight-color: transparent; }
+#form-contatos .btn + .btn, #bloco-aguardando-email .btn { margin-top: .6rem; }
+#email-aguardando { overflow-wrap: anywhere; }
