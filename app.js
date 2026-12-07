@@ -35,6 +35,7 @@ function trocarModo(novo) {
   $('lnk-modo-entrar').hidden = novo === 'entrar';
   $('lnk-modo-criar').hidden = novo === 'criar';
   $('lnk-modo-esqueci').hidden = novo === 'esqueci';
+  $('separador-texto').textContent = novo === 'entrar' ? 'Primeira vez aqui?' : 'Já tem conta?';
   mensagem($('msg-login'), '');
 }
 $('lnk-modo-entrar').onclick = () => trocarModo('entrar');

@@ -45,6 +45,9 @@ input:focus { outline: 2px solid var(--azul); outline-offset: 1px; }
   width: 100%; padding: .8rem; font-size: 1rem; font-weight: 600;
   background: var(--azul); color: #fff; border: 0; border-radius: 8px; cursor: pointer;
 }
+.btn-secundario { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
+.separador { display: flex; align-items: center; gap: .6rem; margin: 1.2rem 0 .8rem; color: var(--sutil); font-size: .9rem; }
+.separador::before, .separador::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
 .btn:disabled { opacity: .6; cursor: wait; }
 .btn-link {
   background: none; border: 0; padding: .3rem; color: var(--azul);
