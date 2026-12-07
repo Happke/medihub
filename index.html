@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Hub de Mediação</title>
+  <meta name="description" content="Central para organizar o trabalho de mediação.">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Hub Mediação">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <img src="icones/icone.svg" alt="" class="topo-logo">
+    <span class="topo-titulo">Hub de Mediação</span>
+    <button id="btn-sair" class="btn-link" hidden>Sair</button>
+  </header>
+
+  <main>
+    <!-- Carregando -->
+    <section id="tela-carregando" class="cartao centro">
+      <p>Carregando…</p>
+    </section>
+
+    <!-- Login -->
+    <section id="tela-login" class="cartao" hidden>
+      <h1 id="login-titulo">Entrar</h1>
+      <form id="form-login" autocomplete="on">
+        <label>E-mail
+          <input type="email" id="campo-email" required autocomplete="email">
+        </label>
+        <label id="rotulo-senha">Senha
+          <input type="password" id="campo-senha" required minlength="6" autocomplete="current-password">
+        </label>
+        <button type="submit" id="btn-enviar" class="btn">Entrar</button>
+      </form>
+      <p id="msg-login" class="mensagem" role="status"></p>
+      <p class="alternativas">
+        <button type="button" class="btn-link" id="lnk-modo-entrar" hidden>Já tenho conta: entrar</button>
+        <button type="button" class="btn-link" id="lnk-modo-criar">Criar conta</button>
+        <button type="button" class="btn-link" id="lnk-modo-esqueci">Esqueci a senha</button>
+      </p>
+    </section>
+
+    <!-- Nova senha (vindo do link de recuperação) -->
+    <section id="tela-nova-senha" class="cartao" hidden>
+      <h1>Escolha uma nova senha</h1>
+      <form id="form-nova-senha">
+        <label>Nova senha
+          <input type="password" id="campo-nova-senha" required minlength="6" autocomplete="new-password">
+        </label>
+        <button type="submit" class="btn">Salvar senha</button>
+      </form>
+      <p id="msg-nova-senha" class="mensagem" role="status"></p>
+    </section>
+
+    <!-- Início -->
+    <section id="tela-inicio" hidden>
+      <div class="cartao">
+        <h1>Olá<span id="saudacao-nome"></span>!</h1>
+        <p class="sutil">Você entrou como <strong id="email-usuario"></strong>.</p>
+      </div>
+      <div class="cartao vazio">
+        <p>O Hub ainda está vazio.</p>
+        <p class="sutil">As funções serão acrescentadas aqui, uma a uma.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
+    <span id="versao">v. 07/12/2026</span>
+  </footer>
+
+  <script src="lib/supabase-2.120.0.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
