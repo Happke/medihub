@@ -32,6 +32,7 @@
     <!-- Escolha da forma de entrada -->
     <section id="tela-escolha" hidden>
       <div class="cartao">
+        <p id="aviso-escolha" class="mensagem ok"></p>
         <h1>Como você quer entrar?</h1>
         <button type="button" class="btn opcao" id="btn-ir-autenticado">
           <span class="opcao-titulo">🔐 Acesso Autenticado</span>
@@ -65,6 +66,26 @@
         <button type="submit" class="btn" id="btn-codigo">Entrar na sala de espera</button>
         <button type="button" class="btn-link" id="btn-trocar-processo">Usar outro número de processo</button>
       </form>
+      <form id="form-contatos" novalidate hidden>
+        <p><strong>Código conferido.</strong> Se quiser, deixe seus contatos para receber avisos da audiência. É opcional.</p>
+        <label>Celular <span class="sutil">(opcional)</span>
+          <input type="tel" id="campo-celular" inputmode="tel" autocomplete="tel-national"
+                 placeholder="(00) 00000-0000">
+        </label>
+        <label>E-mail <span class="sutil">(opcional)</span>
+          <input type="email" id="campo-contato-email" inputmode="email" autocomplete="email" placeholder="nome@exemplo.com">
+        </label>
+        <p class="sutil dica">Se informar o e-mail, vamos mandar uma mensagem para confirmar que ele é seu antes de seguir.</p>
+        <button type="submit" class="btn" id="btn-contatos">Continuar</button>
+        <button type="button" class="btn btn-secundario" id="btn-pular-contatos">Pular, entrar sem informar</button>
+      </form>
+      <div id="bloco-aguardando-email" hidden>
+        <p>📧 Enviamos uma mensagem para <strong id="email-aguardando"></strong>.</p>
+        <p>Abra o e-mail (assunto começando com <strong>[MEDIHUB]</strong>), <strong>copie o endereço que está nele e cole na barra de endereços do navegador</strong>. Assim que fizer isso, você entra na sala de espera.</p>
+        <p class="sutil dica">Não chegou? Veja também o lixo eletrônico ou spam.</p>
+        <button type="button" class="btn btn-secundario" id="btn-reenviar-email">Reenviar e-mail</button>
+        <button type="button" class="btn-link" id="btn-corrigir-email">Corrigir o e-mail</button>
+      </div>
       <p id="msg-sem-cadastro" class="mensagem" role="status"></p>
       <p class="alternativas"><button type="button" class="btn-link btn-voltar">← Voltar</button></p>
     </section>
@@ -140,7 +161,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 07/12/2026 (4)</span>
+    <span id="versao">v. 07/12/2026 (5)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>
