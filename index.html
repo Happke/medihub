@@ -146,7 +146,7 @@
       </div>
       <div id="lugar-plenario-interna">
         <div class="cartao bloco-plenario" id="bloco-plenario" hidden>
-          <h2>🏛️ Colegiado e Plenário Virtual</h2>
+          <h2>🏛️ Colegiado, Plenário e Fóruns</h2>
           <button type="button" class="btn opcao" id="btn-abrir-plenario">
             <span class="opcao-titulo">🗳️ Plenário Virtual</span>
             <span class="opcao-desc">Matérias em votação para você</span>
@@ -154,6 +154,10 @@
           <button type="button" class="btn btn-secundario opcao" id="btn-abrir-deliberadas">
             <span class="opcao-titulo">📜 Matérias Deliberadas</span>
             <span class="opcao-desc">Votações encerradas e resultados</span>
+          </button>
+          <button type="button" class="btn btn-secundario opcao" id="btn-abrir-foruns">
+            <span class="opcao-titulo">💬 Fóruns de discussão</span>
+            <span class="opcao-desc">Debates abertos para o seu perfil</span>
           </button>
           <button type="button" class="btn btn-secundario opcao" id="btn-abrir-colegiados" hidden>
             <span class="opcao-titulo">🛠️ Colegiados e Matérias</span>
@@ -197,6 +201,7 @@
       <div class="cartao">
         <p class="sutil">💬 Fórum de discussão</p>
         <h1 id="forum-ementa"></h1>
+        <p id="forum-descricao" class="texto-livre" hidden></p>
         <p id="forum-estado" class="sutil"></p>
       </div>
       <div id="forum-mensagens"></div>
@@ -209,6 +214,40 @@
         <button type="button" class="btn-link" id="btn-forum-atualizar">🔄 Atualizar</button>
         <button type="button" class="btn-link" id="btn-forum-voltar">← Voltar</button>
       </p>
+    </section>
+
+    <section id="tela-foruns" class="largo" hidden>
+      <div class="cartao">
+        <h1>💬 Fóruns de discussão</h1>
+        <p class="sutil">Debates abertos para o seu perfil. Cada fórum tem seu período: antes dele ainda não abriu; depois, fica só para consulta.</p>
+        <button type="button" class="btn" id="btn-novo-forum" hidden>➕ Novo fórum</button>
+      </div>
+      <div id="foruns-lista"></div>
+      <div id="foruns-vazio" class="cartao vazio" hidden><p>Nenhum fórum para você agora.</p></div>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar-inicio">← Voltar</button></p>
+    </section>
+
+    <section id="tela-forum-livre-form" class="largo" hidden>
+      <form id="form-forum-livre" class="cartao" novalidate>
+        <h1 id="forum-livre-form-titulo">Novo fórum</h1>
+        <label>Título<input type="text" id="fl-titulo" maxlength="150" placeholder="Ex.: Boas práticas na mediação online"></label>
+        <label>Descrição <span class="sutil">(opcional)</span><textarea id="fl-descricao" rows="3"></textarea></label>
+        <fieldset class="grupo">
+          <legend>Quem vê e participa</legend>
+          <p class="sutil dica-pergunta">Perfis que enxergam este fórum. Enquanto ele estiver aberto, quem vê também escreve. A gestão vê todos.</p>
+          <div id="fl-perfis" class="grade-opcoes"></div>
+        </fieldset>
+        <div class="duas-colunas">
+          <label>Abre em <span class="sutil">(vazio = já)</span><input type="date" id="fl-inicio"></label>
+          <label>Fecha em <span class="sutil">(vazio = sem prazo)</span><input type="date" id="fl-fim"></label>
+        </div>
+        <p class="sutil dica-pergunta">Depois de fechado, o fórum fica só para consulta.</p>
+        <label class="alternativa"><input type="checkbox" id="fl-ativo" checked><span>Fórum ativo (desmarcado, some para todos, menos a gestão)</span></label>
+        <button type="submit" class="btn" id="btn-salvar-forum-livre">💾 Gravar fórum</button>
+        <button type="button" class="btn btn-secundario" id="btn-cancelar-forum-livre">Cancelar</button>
+        <p id="msg-forum-livre" class="mensagem" role="status"></p>
+        <p class="alternativas"><button type="button" class="btn-link perigo" id="btn-excluir-forum-livre" hidden>Excluir fórum</button></p>
+      </form>
     </section>
 
     <section id="tela-colegiados" class="largo" hidden>
@@ -354,7 +393,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 10/12/2026 (8)</span>
+    <span id="versao">v. 10/12/2026 (9)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>
