@@ -1,6 +1,9 @@
 // Biblioteca do Supabase guardada no próprio site (lib/), carregada no index.html.
 const { createClient } = window.supabase;
 import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, SCHEMA } from './config.js';
+import {
+  iniciarPlenario, TELAS_PLENARIO, temPlenario, mostrarAtalhoGestao, codigoDaVotacaoNoEndereco, abrirVotacaoPublica,
+} from './plenario.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
   db: { schema: SCHEMA },
@@ -9,11 +12,14 @@ const sb = createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
 
 const $ = (id) => document.getElementById(id);
 const TELAS = ['tela-carregando', 'tela-escolha', 'tela-sem-cadastro', 'tela-login', 'tela-nova-senha',
-  'tela-sala-espera', 'tela-area-interna', 'tela-sem-perfil'];
-const TELAS_DE_QUEM_ENTROU = ['tela-sala-espera', 'tela-area-interna', 'tela-sem-perfil'];
+  'tela-sala-espera', 'tela-area-interna', 'tela-sem-perfil', ...TELAS_PLENARIO];
+const TELAS_DE_QUEM_ENTROU = ['tela-sala-espera', 'tela-area-interna', 'tela-sem-perfil',
+  ...TELAS_PLENARIO.filter((t) => t !== 'tela-votacao-publica')];
 function mostrar(tela) {
   TELAS.forEach((t) => { $(t).hidden = t !== tela; });
   $('btn-sair').hidden = !TELAS_DE_QUEM_ENTROU.includes(tela);
+  // telas com listas e formulários maiores usam mais da largura no computador
+  document.querySelector('main').classList.toggle('largo', $(tela).classList.contains('largo'));
   window.scrollTo(0, 0);
 }
 function mensagem(el, texto, tipo) {
@@ -361,17 +367,35 @@ async function encaminharUsuario(usuario) {
 
   if (VAI_PARA_SALA_DE_ESPERA.includes(perfil)) {
     abrirSalaEspera({ email: usuario.email, perfil });
+    prepararAtalhoPlenario('lugar-plenario-sala', perfil);
   } else if (VAI_PARA_AREA_INTERNA.includes(perfil)) {
     document.querySelectorAll('.perfil-usuario').forEach((el) => { el.textContent = PERFIS[perfil]; });
     mostrar('tela-area-interna');
+    prepararAtalhoPlenario('lugar-plenario-interna', perfil);
   } else {
     mostrar('tela-sem-perfil');
   }
 }
 
+// Atalhos do Plenário Virtual: na Área interna aparecem sempre; na Sala de espera
+// (advogado, entidade, cidadão), só se a pessoa fizer parte de algum colegiado.
+async function prepararAtalhoPlenario(lugar, perfil) {
+  const bloco = $('bloco-plenario');
+  $(lugar).append(bloco);
+  const gestao = perfil === 'gestor' || perfil === 'equipe';
+  mostrarAtalhoGestao(gestao);
+  bloco.hidden = !(VAI_PARA_AREA_INTERNA.includes(perfil) || await temPlenario());
+}
+
 let emRecuperacao = false;
 async function atualizarTela() {
   if (emRecuperacao) return mostrar('tela-nova-senha');
+  // Endereço de votação aberta (?votar=CODIGO): abre direto, com ou sem login
+  const codigoVotacao = codigoDaVotacaoNoEndereco();
+  if (codigoVotacao) {
+    if (!$('tela-votacao-publica').hidden) return; // já aberta: não apagar o que a pessoa está marcando
+    return abrirVotacaoPublica(codigoVotacao);
+  }
   const { data } = await sb.auth.getSession();
   const usuario = data.session && data.session.user;
   if (!usuario) saindoAposEmail = false;
@@ -393,6 +417,8 @@ async function atualizarTela() {
   }
   mostrar('tela-escolha');
 }
+
+iniciarPlenario({ sb, $, mostrar, voltarInicio: () => atualizarTela(), enderecoBase: ENDERECO_VOLTA });
 
 sb.auth.onAuthStateChange((evento) => {
   if (evento === 'PASSWORD_RECOVERY') emRecuperacao = true;

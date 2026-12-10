@@ -16,3 +16,18 @@ como app no celular e no computador.
   app instalado pode continuar mostrando a versão guardada) e a data em
   `#versao` no `index.html`.
 - **Banco:** os comandos já aplicados ficam em `supabase/`, numerados.
+
+## Plenário Virtual (colegiados e votações)
+
+Portado do Colegiado de Mediadores do Nupemec (`plenario.js` + `supabase/005_plenario_virtual.sql`).
+
+- **Colegiado com login:** vota quem tem um dos perfis marcados **ou** foi escolhido
+  individualmente (dá para montar colegiado com só parte das pessoas).
+- **Colegiado aberto, sem login:** endereço `?votar=CODIGO`; quem vota informa nome e CPF.
+  Um voto por CPF em cada matéria, garantido pelo próprio banco (índice único). Opcional:
+  só os CPFs de uma lista. O CPF **não é guardado**: só uma impressão digital (HMAC-SHA256
+  com chave secreta em `hub.segredos`), e nunca aparece em tela.
+- Resultado por alternativa só circula depois que a gestão marca "encerrada" e registra o
+  resultado (a gestão vê a apuração o tempo todo).
+- Tudo passa por funções do banco (`hub.colegiado_*`, `hub.plenario_*`, `hub.publico_*`);
+  as tabelas ficam fechadas.
