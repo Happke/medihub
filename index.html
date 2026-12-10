@@ -193,6 +193,24 @@
       <p class="alternativas"><button type="button" class="btn-link" id="btn-painel-voltar">← Voltar</button></p>
     </section>
 
+    <section id="tela-forum" class="largo" hidden>
+      <div class="cartao">
+        <p class="sutil">💬 Fórum de discussão</p>
+        <h1 id="forum-ementa"></h1>
+        <p id="forum-estado" class="sutil"></p>
+      </div>
+      <div id="forum-mensagens"></div>
+      <form id="form-forum" class="cartao" novalidate hidden>
+        <label>Sua mensagem<textarea id="forum-texto" rows="4" maxlength="4000"></textarea></label>
+        <button type="submit" class="btn" id="btn-forum-enviar">Enviar mensagem</button>
+        <p id="msg-forum" class="mensagem" role="status"></p>
+      </form>
+      <p class="alternativas">
+        <button type="button" class="btn-link" id="btn-forum-atualizar">🔄 Atualizar</button>
+        <button type="button" class="btn-link" id="btn-forum-voltar">← Voltar</button>
+      </p>
+    </section>
+
     <section id="tela-colegiados" class="largo" hidden>
       <div class="cartao">
         <h1>🛠️ Colegiados e Matérias</h1>
@@ -242,6 +260,11 @@
             <label class="alternativa"><input type="checkbox" id="col-cpfs-substituir"><span>Apagar a lista atual e ficar só com a que colei</span></label>
           </div>
         </div>
+        <fieldset class="grupo">
+          <legend>Quem pode ver <span class="sutil">(acompanhar, sem votar)</span></legend>
+          <p class="sutil dica-pergunta">Perfis que enxergam este colegiado no Plenário e nas Deliberadas, mesmo sem votar. Quem vota sempre vê.</p>
+          <div id="col-perfis-visiveis" class="grade-opcoes"></div>
+        </fieldset>
         <label class="alternativa"><input type="checkbox" id="col-ativo" checked><span>Colegiado ativo</span></label>
         <button type="submit" class="btn" id="btn-salvar-colegiado">💾 Gravar colegiado</button>
         <button type="button" class="btn btn-secundario" id="btn-cancelar-colegiado">Cancelar</button>
@@ -271,6 +294,14 @@
           <legend>Perguntas da votação</legend>
           <div id="mat-perguntas"></div>
           <button type="button" class="btn btn-secundario" id="btn-add-pergunta">➕ Adicionar pergunta</button>
+        </fieldset>
+        <fieldset class="grupo">
+          <legend>Fórum de discussão</legend>
+          <label class="alternativa"><input type="checkbox" id="mat-forum"><span>Abrir um fórum de discussão para esta matéria</span></label>
+          <div id="mat-forum-bloco" hidden>
+            <label>Fórum abre em <span class="sutil">(vazio = junto com a votação)</span><input type="date" id="mat-forum-inicio"></label>
+            <p class="sutil dica-pergunta">O fórum fecha junto com a votação. Depois disso fica só para consulta de quem votou nesta matéria.</p>
+          </div>
         </fieldset>
         <div class="duas-colunas">
           <label>Comentário do votante
@@ -323,7 +354,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 10/12/2026 (6)</span>
+    <span id="versao">v. 10/12/2026 (8)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>

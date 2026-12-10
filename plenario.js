@@ -10,7 +10,7 @@
 let sb, $, mostrar, voltarInicio, enderecoBase;
 let souGestao = false;
 
-export const TELAS_PLENARIO = ['tela-plenario', 'tela-deliberadas', 'tela-painel', 'tela-colegiados',
+export const TELAS_PLENARIO = ['tela-plenario', 'tela-deliberadas', 'tela-painel', 'tela-forum', 'tela-colegiados',
   'tela-colegiado-form', 'tela-materia-form', 'tela-votacao-publica'];
 
 export function iniciarPlenario(opcoes) {
@@ -31,6 +31,9 @@ export function iniciarPlenario(opcoes) {
   $('col-restringir').onchange = ajustarModoColegiado;
   $('col-busca-pessoa').oninput = filtrarPessoas;
   $('btn-copiar-link').onclick = copiarLink;
+  $('mat-forum').onchange = () => { $('mat-forum-bloco').hidden = !$('mat-forum').checked; };
+  $('form-forum').onsubmit = enviarForum;
+  $('btn-forum-atualizar').onclick = () => abrirForum(forumAtual);
   const cpfPub = $('pub-cpf');
   cpfPub.addEventListener('input', () => { cpfPub.value = mascaraCPF(cpfPub.value); });
 }
@@ -275,7 +278,14 @@ async function abrirPlenario() {
 function desenharMateriaPlenario(m) {
   const cartao = el('article', { class: 'cartao materia' }, cabecalhoMateria(m),
     el('p', { class: 'sutil colegiado-nome', text: '🏛️ ' + m.colegiado_nome }));
-  if (m.meu_voto) {
+  if (!m.posso_votar) {
+    // vê por causa do perfil, mas não vota por aqui
+    if (m.modo === 'aberto' && m.codigo_publico && m.situacao === 'aberta') {
+      cartao.append(el('a', { class: 'btn', href: `${enderecoBase}?votar=${m.codigo_publico}`, text: '🗳️ Votar com CPF (votação aberta)' }));
+    } else {
+      cartao.append(el('p', { class: 'sutil', text: '👁️ Você acompanha este colegiado, mas não vota nele.' }));
+    }
+  } else if (m.meu_voto) {
     cartao.append(el('p', { class: 'mensagem ok', text: `✅ Você já votou (${NOMES_VOTO[m.meu_voto]}).` }));
   } else if (m.situacao === 'aguardando') {
     cartao.append(el('p', { class: 'sutil', text: 'A votação ainda não abriu.' }));
@@ -286,6 +296,8 @@ function desenharMateriaPlenario(m) {
     }));
   }
   cartao.append(el('button', { type: 'button', class: 'btn btn-secundario', text: `📊 Acompanhar votação (${m.votaram})`, onclick: () => abrirPainel({ id: m.id, volta: abrirPlenario }) }));
+  const bf = botaoForum(m, abrirPlenario);
+  if (bf) cartao.append(bf);
   return cartao;
 }
 
@@ -300,6 +312,8 @@ async function abrirDeliberadas() {
     } else {
       cartao.append(el('p', { class: 'sutil', text: '⏳ Votação encerrada. Aguardando a gestão registrar o resultado.' }));
     }
+    const bf = botaoForum(m, abrirDeliberadas);
+    if (bf) cartao.append(bf);
     return cartao;
   });
 }
@@ -328,6 +342,133 @@ async function abrirPainel(qual) {
   } catch (e) {
     alvo.replaceChildren(el('p', { class: 'mensagem erro', text: erroTexto(e) }));
   }
+}
+
+// ---------------------------------------------------------------- FÓRUM DE DISCUSSÃO (por matéria)
+function textoEstadoForum(estado, m) {
+  if (estado === 'aguardando') {
+    const quando = dataBR(m.forum_inicio || m.data_inicial);
+    return quando ? `Abre em ${quando}` : 'Ainda não abriu';
+  }
+  if (estado === 'aberto') return m.data_final ? `Aberto até ${dataBR(m.data_final)} (fecha com a votação)` : 'Aberto (fecha com a votação)';
+  if (estado === 'encerrado') return 'Encerrado: só consulta, para quem votou';
+  return '';
+}
+const ROTULO_FORUM = { aguardando: 'ainda não abriu', aberto: 'aberto', encerrado: 'encerrado' };
+function botaoForum(m, volta) {
+  if (!m.forum_ativo) return null;
+  // depois de encerrado, só quem votou (ou a gestão) consulta: nem mostra o botão aos demais
+  if (m.forum_estado === 'encerrado' && !m.meu_voto && !souGestao) return null;
+  return el('button', { type: 'button', class: 'btn btn-secundario', text: `💬 Fórum de discussão (${ROTULO_FORUM[m.forum_estado] || ''})`,
+    onclick: () => abrirForum({ id: m.id, volta }) });
+}
+function desenharMensagens(lista, podeModerar, recarregar) {
+  if (!lista.length) return [el('div', { class: 'cartao vazio' }, el('p', { text: 'Nenhuma mensagem ainda.' }))];
+  return [el('div', { class: 'cartao' }, lista.map((c) => {
+    const caixa = el('div', { class: 'comentario' + (c.oculto ? ' oculto' : '') },
+      el('p', { class: 'sutil', text: `${c.nome || 'Sem nome'} · ${dataHoraBR(c.quando)}` + (c.oculto ? ' · oculta para os participantes' : '') }),
+      el('p', { class: 'texto-livre', text: c.texto }));
+    if (podeModerar) {
+      caixa.append(el('button', { type: 'button', class: 'btn-link', text: c.oculto ? 'Mostrar aos participantes' : 'Ocultar dos participantes',
+        onclick: async (ev) => {
+          ev.target.disabled = true;
+          try { await rpc('forum_ocultar', { p_mensagem: c.id, p_oculto: !c.oculto }); recarregar(); }
+          catch (e) { ev.target.textContent = erroTexto(e); }
+        } }));
+    }
+    return caixa;
+  }))];
+}
+let forumAtual = null;
+async function abrirForum(qual) {
+  forumAtual = qual;
+  mostrar('tela-forum');
+  $('btn-forum-voltar').onclick = qual.volta;
+  $('form-forum').hidden = true;
+  msg($('msg-forum'), '');
+  const alvo = $('forum-mensagens');
+  alvo.replaceChildren(el('p', { class: 'sutil centro', text: 'Carregando…' }));
+  try {
+    const f = await rpc('forum_ler', { p_materia: qual.id });
+    $('forum-ementa').textContent = f.ementa;
+    $('forum-estado').textContent = textoEstadoForum(f.estado, f);
+    alvo.replaceChildren(...desenharMensagens(f.mensagens, f.pode_moderar, () => abrirForum(qual)));
+    $('form-forum').hidden = !f.pode_escrever;
+    if (f.estado === 'aberto' && !f.pode_escrever) alvo.append(el('p', { class: 'sutil centro', text: 'Você pode ler, mas só quem vota nesta matéria escreve.' }));
+  } catch (e) {
+    alvo.replaceChildren(el('p', { class: 'mensagem erro', text: erroTexto(e) }));
+  }
+}
+async function enviarForum(ev) {
+  ev.preventDefault();
+  const texto = $('forum-texto').value.trim();
+  if (!texto) return msg($('msg-forum'), 'Escreva a mensagem.', 'erro');
+  $('btn-forum-enviar').disabled = true;
+  try {
+    await rpc('forum_postar', { p_materia: forumAtual.id, p_texto: texto });
+    $('forum-texto').value = '';
+    await abrirForum(forumAtual);
+    window.scrollTo(0, document.body.scrollHeight);
+  } catch (e) {
+    msg($('msg-forum'), erroTexto(e), 'erro');
+  } finally {
+    $('btn-forum-enviar').disabled = false;
+  }
+}
+
+// Fórum na votação aberta (sem login): lê e escreve com o nome e o CPF do quadro "Quem está votando"
+function blocoForumPublico(m) {
+  const lista = el('div', { class: 'forum-publico-lista' });
+  const aviso = el('p', { class: 'mensagem', role: 'status' });
+  const texto = el('textarea', { rows: 3, maxlength: 4000, 'aria-label': 'Sua mensagem' });
+  const enviar = el('button', { type: 'submit', class: 'btn', text: 'Enviar mensagem' });
+  const form = m.forum_estado === 'aberto' ? el('form', { class: 'form-forum-publico', novalidate: true },
+    el('label', {}, 'Sua mensagem', texto), enviar) : null;
+  const carregar = async () => {
+    lista.replaceChildren(el('p', { class: 'sutil', text: 'Carregando…' }));
+    msg(aviso, '');
+    const r = await rpc('publico_forum_ler', { p_codigo: codigoPublico, p_materia: m.id, p_cpf: $('pub-cpf').value || null });
+    if (!r.ok) {
+      lista.replaceChildren();
+      return msg(aviso, r.motivo === 'so_quem_votou'
+        ? 'O fórum foi encerrado e fica disponível só para quem votou. Informe lá em cima o CPF com que você votou e toque em "Ver mensagens".'
+        : (MOTIVOS_PUBLICO[r.motivo] || 'Não foi possível abrir o fórum.'), 'erro');
+    }
+    if (r.estado === 'aguardando') return lista.replaceChildren(el('p', { class: 'sutil', text: textoEstadoForum('aguardando', m) }));
+    lista.replaceChildren(...(r.mensagens.length ? r.mensagens.map((c) => el('div', { class: 'comentario' },
+      el('p', { class: 'sutil', text: `${c.nome} · ${dataHoraBR(c.quando)}` }), el('p', { class: 'texto-livre', text: c.texto })))
+      : [el('p', { class: 'sutil', text: 'Nenhuma mensagem ainda.' })]));
+  };
+  if (form) {
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const cpf = $('pub-cpf').value, nome = $('pub-nome').value.trim(), t = texto.value.trim();
+      if (!cpfValido(cpf)) { $('pub-cpf').focus(); return msg(aviso, 'Preencha seu CPF lá em cima, em "Quem está votando".', 'erro'); }
+      if (!nome && !listaRestrita) { $('pub-nome').focus(); return msg(aviso, 'Preencha seu nome lá em cima, em "Quem está votando".', 'erro'); }
+      if (!t) return msg(aviso, 'Escreva a mensagem.', 'erro');
+      enviar.disabled = true;
+      try {
+        const r = await rpc('publico_forum_postar', { p_codigo: codigoPublico, p_materia: m.id, p_cpf: cpf, p_nome: nome, p_texto: t });
+        if (!r.ok) return msg(aviso, MOTIVOS_PUBLICO[r.motivo] || 'Não foi possível enviar.', 'erro');
+        texto.value = '';
+        await carregar();
+      } catch (e) { msg(aviso, erroTexto(e), 'erro'); } finally { enviar.disabled = false; }
+    };
+  }
+  const detalhes = el('details', { class: 'forum-publico' },
+    el('summary', { text: `💬 Fórum de discussão (${ROTULO_FORUM[m.forum_estado] || ''})` }),
+    el('p', { class: 'sutil', text: textoEstadoForum(m.forum_estado, m) }),
+    lista, form,
+    el('button', { type: 'button', class: 'btn-link', text: m.forum_estado === 'encerrado' ? 'Ver mensagens' : '🔄 Atualizar',
+      onclick: () => carregar().catch((e) => msg(aviso, erroTexto(e), 'erro')) }),
+    aviso);
+  detalhes.addEventListener('toggle', () => {
+    if (detalhes.open && !detalhes.dataset.carregou && m.forum_estado !== 'encerrado') {
+      detalhes.dataset.carregou = '1';
+      carregar().catch((e) => msg(aviso, erroTexto(e), 'erro'));
+    }
+  });
+  return detalhes;
 }
 
 // ---------------------------------------------------------------- GESTÃO: colegiados e matérias
@@ -363,6 +504,8 @@ function desenharColegiado(c) {
     c.ativo ? null : el('p', { class: 'etiqueta cinza', text: 'Desativado' }),
     el('p', { class: 'sutil', text: quem }),
     c.descricao ? el('p', { class: 'texto-livre', text: c.descricao }) : null,
+    (c.perfis_visiveis || []).length
+      ? el('p', { class: 'sutil', text: '👁️ Também podem ver: ' + c.perfis_visiveis.map((v) => PERFIS[v] || v).join(', ') }) : null,
     c.modo === 'aberto' && c.codigo_publico ? el('p', { class: 'link-publico' }, 'Endereço para votar: ', el('code', { text: linkPublico(c) })) : null);
   const lista = el('div', { class: 'lista-materias' });
   if (!c.materias.length) lista.append(el('p', { class: 'sutil', text: 'Nenhuma matéria ainda.' }));
@@ -370,11 +513,13 @@ function desenharColegiado(c) {
     lista.append(el('div', { class: 'materia-linha' + (m.ativa ? '' : ' inativo') },
       el('div', {}, el('div', { class: 'linha-etiquetas' }, etiqueta(m.situacao),
         m.votacao_encerrada && m.resultado ? el('span', { class: 'etiqueta azul', text: 'Resultado registrado' }) : null,
-        m.ativa ? null : el('span', { class: 'etiqueta cinza', text: 'Inativa' })),
+        m.ativa ? null : el('span', { class: 'etiqueta cinza', text: 'Inativa' }),
+        m.forum_ativo ? el('span', { class: 'etiqueta azul', text: '💬 Fórum ' + (ROTULO_FORUM[m.forum_estado] || '') }) : null),
         el('strong', { text: m.ementa }),
         el('p', { class: 'sutil', text: `${periodo(m)} · ${m.votaram} voto(s)` })),
       el('div', { class: 'acoes' },
         el('button', { type: 'button', class: 'btn-link', text: '📊 Apuração', onclick: () => abrirPainel({ id: m.id, volta: abrirColegiados }) }),
+        m.forum_ativo ? el('button', { type: 'button', class: 'btn-link', text: '💬 Fórum', onclick: () => abrirForum({ id: m.id, volta: abrirColegiados }) }) : null,
         el('button', { type: 'button', class: 'btn-link', text: 'Editar', onclick: () => abrirFormMateria(c, m) }))));
   });
   cartao.append(el('h3', { text: 'Matérias' }), lista,
@@ -404,6 +549,9 @@ async function abrirFormColegiado(c) {
   const perfisMarcados = new Set(c ? c.perfis_aptos : []);
   $('col-perfis').replaceChildren(...Object.entries(PERFIS).map(([v, t]) => el('label', { class: 'alternativa' },
     el('input', { type: 'checkbox', value: v, checked: perfisMarcados.has(v) }), el('span', {}, t))));
+  const visiveis = new Set(c ? (c.perfis_visiveis || []) : []);
+  $('col-perfis-visiveis').replaceChildren(...Object.entries(PERFIS).map(([v, t]) => el('label', { class: 'alternativa' },
+    el('input', { type: 'checkbox', value: v, checked: visiveis.has(v) }), el('span', {}, t))));
   ajustarModoColegiado();
   // pessoas
   const alvo = $('col-pessoas');
@@ -455,6 +603,7 @@ async function salvarColegiado(ev) {
     nome: $('col-nome').value.trim(), descricao: $('col-descricao').value.trim(), modo,
     ativo: $('col-ativo').checked,
     perfis_aptos: [...$('col-perfis').querySelectorAll('input:checked')].map((i) => i.value),
+    perfis_visiveis: [...$('col-perfis-visiveis').querySelectorAll('input:checked')].map((i) => i.value),
     membros: [...$('col-pessoas').querySelectorAll('input:checked')].map((i) => i.value),
     restringir_cpfs: modo === 'aberto' && $('col-restringir').checked,
     cpfs_substituir: $('col-cpfs-substituir').checked,
@@ -510,6 +659,9 @@ function abrirFormMateria(c, m) {
   $('mat-encerrada').checked = !!v('votacao_encerrada', false);
   $('mat-resultado').value = v('resultado');
   $('mat-ativa').checked = m ? m.ativa : true;
+  $('mat-forum').checked = !!v('forum_ativo', false);
+  $('mat-forum-inicio').value = v('forum_inicio');
+  $('mat-forum-bloco').hidden = !$('mat-forum').checked;
   $('btn-excluir-materia').hidden = !m;
   const comVotos = m && m.votaram > 0;
   $('mat-aviso-votos').hidden = !comVotos;
@@ -557,10 +709,12 @@ async function salvarMateria(ev) {
     justificativa: $('mat-justificativa').value.trim(),
     data_inicial: $('mat-ini').value || null, data_final: $('mat-fim').value || null,
     perguntas, comentario_modo: $('mat-comentario').value, comentarios_visibilidade: $('mat-visibilidade').value,
+    forum_ativo: $('mat-forum').checked, forum_inicio: $('mat-forum').checked ? ($('mat-forum-inicio').value || null) : null,
     votacao_encerrada: $('mat-encerrada').checked, resultado: $('mat-resultado').value.trim(), ativa: $('mat-ativa').checked,
   };
   if (!dados.ementa) return msg(aviso, 'A Ementa é obrigatória.', 'erro');
   if (dados.data_inicial && dados.data_final && dados.data_final < dados.data_inicial) return msg(aviso, 'A Data Final não pode ser anterior à Data Inicial.', 'erro');
+  if (dados.forum_inicio && dados.data_final && dados.forum_inicio > dados.data_final) return msg(aviso, 'O fórum não pode abrir depois do fim da votação.', 'erro');
   if (!perguntas.length) return msg(aviso, 'Cadastre pelo menos uma pergunta: sem ela não há o que votar.', 'erro');
   for (const q of perguntas) {
     if (q.alternativas.filter((a) => a.texto).length < 2) return msg(aviso, `A pergunta "${q.enunciado}" precisa de pelo menos 2 alternativas.`, 'erro');
@@ -595,6 +749,9 @@ const MOTIVOS_PUBLICO = {
   ja_votou: 'Este CPF já votou nesta matéria. Cada pessoa vota uma vez só.',
   falta_comentario: 'Esta matéria pede um comentário junto do voto.',
   muitas_tentativas: 'Muitas tentativas erradas seguidas. Por segurança, aguarde 10 minutos.',
+  forum_fechado: 'O fórum desta matéria não está aberto.',
+  texto_invalido: 'Escreva a mensagem (até 4.000 caracteres).',
+  muitas_mensagens: 'Muitas mensagens seguidas. Aguarde um pouco antes de escrever de novo.',
 };
 let codigoPublico = null;
 let listaRestrita = false; // com lista de CPFs, o nome pode vir da própria lista
@@ -626,7 +783,7 @@ export async function abrirVotacaoPublica(codigo) {
     listaRestrita = !!r.restringir_cpfs;
     $('pub-dica-lista').hidden = !listaRestrita;
     const abertas = r.materias.filter((m) => m.situacao !== 'encerrada');
-    $('pub-identificacao').hidden = !abertas.some((m) => m.situacao === 'aberta');
+    $('pub-identificacao').hidden = !abertas.some((m) => m.situacao === 'aberta') && !r.materias.some((m) => m.forum_ativo);
     const ja = new Set(votadasAqui.ler());
     const cartoes = r.materias.map((m) => {
       const cartao = el('article', { class: 'cartao materia' }, cabecalhoMateria(m));
@@ -645,6 +802,7 @@ export async function abrirVotacaoPublica(codigo) {
         cartao.append(el('p', { class: 'sutil', text: 'A votação ainda não abriu.' }));
       }
       if (m.situacao !== 'encerrada') cartao.append(el('p', { class: 'sutil', text: `${m.votaram} voto(s) até agora.` }));
+      if (m.forum_ativo) cartao.append(blocoForumPublico(m));
       const com = blocoComentarios(m.comentarios, false);
       if (com) cartao.append(el('details', {}, el('summary', { text: `💬 Comentários (${m.comentarios.length})` }), com));
       return cartao;
