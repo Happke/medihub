@@ -27,6 +27,8 @@ Portado do Colegiado de Mediadores do Nupemec (`plenario.js` + `supabase/005_ple
   Um voto por CPF em cada matéria, garantido pelo próprio banco (índice único). Opcional:
   só os CPFs de uma lista. O CPF **não é guardado**: só uma impressão digital (HMAC-SHA256
   com chave secreta em `hub.segredos`), e nunca aparece em tela.
+- **Quem pode ver** (sem votar): cada colegiado tem a lista de perfis que o acompanham no
+  Plenário, nas Deliberadas e na apuração (`perfis_visiveis`, `006_...sql`). Quem vota sempre vê.
 - Resultado por alternativa só circula depois que a gestão marca "encerrada" e registra o
   resultado (a gestão vê a apuração o tempo todo).
 - Tudo passa por funções do banco (`hub.colegiado_*`, `hub.plenario_*`, `hub.publico_*`);

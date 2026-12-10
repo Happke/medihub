@@ -242,6 +242,11 @@
             <label class="alternativa"><input type="checkbox" id="col-cpfs-substituir"><span>Apagar a lista atual e ficar só com a que colei</span></label>
           </div>
         </div>
+        <fieldset class="grupo">
+          <legend>Quem pode ver <span class="sutil">(acompanhar, sem votar)</span></legend>
+          <p class="sutil dica-pergunta">Perfis que enxergam este colegiado no Plenário e nas Deliberadas, mesmo sem votar. Quem vota sempre vê.</p>
+          <div id="col-perfis-visiveis" class="grade-opcoes"></div>
+        </fieldset>
         <label class="alternativa"><input type="checkbox" id="col-ativo" checked><span>Colegiado ativo</span></label>
         <button type="submit" class="btn" id="btn-salvar-colegiado">💾 Gravar colegiado</button>
         <button type="button" class="btn btn-secundario" id="btn-cancelar-colegiado">Cancelar</button>
@@ -323,7 +328,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 10/12/2026 (6)</span>
+    <span id="versao">v. 10/12/2026 (7)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>

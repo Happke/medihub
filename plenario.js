@@ -275,7 +275,14 @@ async function abrirPlenario() {
 function desenharMateriaPlenario(m) {
   const cartao = el('article', { class: 'cartao materia' }, cabecalhoMateria(m),
     el('p', { class: 'sutil colegiado-nome', text: '🏛️ ' + m.colegiado_nome }));
-  if (m.meu_voto) {
+  if (!m.posso_votar) {
+    // vê por causa do perfil, mas não vota por aqui
+    if (m.modo === 'aberto' && m.codigo_publico && m.situacao === 'aberta') {
+      cartao.append(el('a', { class: 'btn', href: `${enderecoBase}?votar=${m.codigo_publico}`, text: '🗳️ Votar com CPF (votação aberta)' }));
+    } else {
+      cartao.append(el('p', { class: 'sutil', text: '👁️ Você acompanha este colegiado, mas não vota nele.' }));
+    }
+  } else if (m.meu_voto) {
     cartao.append(el('p', { class: 'mensagem ok', text: `✅ Você já votou (${NOMES_VOTO[m.meu_voto]}).` }));
   } else if (m.situacao === 'aguardando') {
     cartao.append(el('p', { class: 'sutil', text: 'A votação ainda não abriu.' }));
@@ -363,6 +370,8 @@ function desenharColegiado(c) {
     c.ativo ? null : el('p', { class: 'etiqueta cinza', text: 'Desativado' }),
     el('p', { class: 'sutil', text: quem }),
     c.descricao ? el('p', { class: 'texto-livre', text: c.descricao }) : null,
+    (c.perfis_visiveis || []).length
+      ? el('p', { class: 'sutil', text: '👁️ Também podem ver: ' + c.perfis_visiveis.map((v) => PERFIS[v] || v).join(', ') }) : null,
     c.modo === 'aberto' && c.codigo_publico ? el('p', { class: 'link-publico' }, 'Endereço para votar: ', el('code', { text: linkPublico(c) })) : null);
   const lista = el('div', { class: 'lista-materias' });
   if (!c.materias.length) lista.append(el('p', { class: 'sutil', text: 'Nenhuma matéria ainda.' }));
@@ -404,6 +413,9 @@ async function abrirFormColegiado(c) {
   const perfisMarcados = new Set(c ? c.perfis_aptos : []);
   $('col-perfis').replaceChildren(...Object.entries(PERFIS).map(([v, t]) => el('label', { class: 'alternativa' },
     el('input', { type: 'checkbox', value: v, checked: perfisMarcados.has(v) }), el('span', {}, t))));
+  const visiveis = new Set(c ? (c.perfis_visiveis || []) : []);
+  $('col-perfis-visiveis').replaceChildren(...Object.entries(PERFIS).map(([v, t]) => el('label', { class: 'alternativa' },
+    el('input', { type: 'checkbox', value: v, checked: visiveis.has(v) }), el('span', {}, t))));
   ajustarModoColegiado();
   // pessoas
   const alvo = $('col-pessoas');
@@ -455,6 +467,7 @@ async function salvarColegiado(ev) {
     nome: $('col-nome').value.trim(), descricao: $('col-descricao').value.trim(), modo,
     ativo: $('col-ativo').checked,
     perfis_aptos: [...$('col-perfis').querySelectorAll('input:checked')].map((i) => i.value),
+    perfis_visiveis: [...$('col-perfis-visiveis').querySelectorAll('input:checked')].map((i) => i.value),
     membros: [...$('col-pessoas').querySelectorAll('input:checked')].map((i) => i.value),
     restringir_cpfs: modo === 'aberto' && $('col-restringir').checked,
     cpfs_substituir: $('col-cpfs-substituir').checked,

@@ -185,3 +185,4 @@ summary { cursor: pointer; color: var(--azul); font-weight: 500; min-height: 32p
 .perigo { color: var(--erro) !important; }
 .centro { text-align: center; }
 #pub-cpf { font-family: ui-monospace, Consolas, monospace; letter-spacing: .03em; }
+a.btn { display: block; text-align: center; text-decoration: none; box-sizing: border-box; margin-bottom: .6rem; }
