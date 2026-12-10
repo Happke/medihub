@@ -131,6 +131,7 @@
         <p id="sala-quem" class="sutil"></p>
         <p id="sala-processo"></p>
       </div>
+      <div id="lugar-plenario-sala"></div>
       <div class="cartao vazio">
         <p>🚧 Em construção</p>
         <p class="sutil">Esta sala ainda vai ser especificada.</p>
@@ -143,10 +144,171 @@
         <h1>Área interna</h1>
         <p class="sutil">Você entrou como <strong class="email-usuario"></strong> (<span class="perfil-usuario"></span>).</p>
       </div>
+      <div id="lugar-plenario-interna">
+        <div class="cartao bloco-plenario" id="bloco-plenario" hidden>
+          <h2>🏛️ Colegiado e Plenário Virtual</h2>
+          <button type="button" class="btn opcao" id="btn-abrir-plenario">
+            <span class="opcao-titulo">🗳️ Plenário Virtual</span>
+            <span class="opcao-desc">Matérias em votação para você</span>
+          </button>
+          <button type="button" class="btn btn-secundario opcao" id="btn-abrir-deliberadas">
+            <span class="opcao-titulo">📜 Matérias Deliberadas</span>
+            <span class="opcao-desc">Votações encerradas e resultados</span>
+          </button>
+          <button type="button" class="btn btn-secundario opcao" id="btn-abrir-colegiados" hidden>
+            <span class="opcao-titulo">🛠️ Colegiados e Matérias</span>
+            <span class="opcao-desc">Criar colegiados, escolher quem vota e cadastrar matérias (gestão)</span>
+          </button>
+        </div>
+      </div>
       <div class="cartao vazio">
         <p>🚧 Em construção</p>
         <p class="sutil">Esta tela ainda vai ser especificada.</p>
       </div>
+    </section>
+
+    <!-- ============ PLENÁRIO VIRTUAL ============ -->
+    <section id="tela-plenario" class="largo" hidden>
+      <div class="cartao">
+        <h1>🗳️ Plenário Virtual</h1>
+        <p class="sutil">Matérias abertas (ou prestes a abrir) nos colegiados de que você faz parte. O voto é único e não pode ser mudado depois.</p>
+      </div>
+      <div id="plenario-lista"></div>
+      <div id="plenario-vazio" class="cartao vazio" hidden><p>Nenhuma matéria em votação para você agora.</p></div>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar-inicio">← Voltar</button></p>
+    </section>
+
+    <section id="tela-deliberadas" class="largo" hidden>
+      <div class="cartao">
+        <h1>📜 Matérias Deliberadas</h1>
+        <p class="sutil">Votações encerradas. O resultado aparece depois que a gestão o registra.</p>
+      </div>
+      <div id="deliberadas-lista"></div>
+      <div id="deliberadas-vazio" class="cartao vazio" hidden><p>Nenhuma matéria deliberada ainda.</p></div>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar-inicio">← Voltar</button></p>
+    </section>
+
+    <section id="tela-painel" class="largo" hidden>
+      <div id="painel-conteudo"></div>
+      <p class="alternativas"><button type="button" class="btn-link" id="btn-painel-voltar">← Voltar</button></p>
+    </section>
+
+    <section id="tela-colegiados" class="largo" hidden>
+      <div class="cartao">
+        <h1>🛠️ Colegiados e Matérias</h1>
+        <p class="sutil">Cada colegiado define quem vota: <strong>com login</strong> (perfis inteiros e/ou pessoas escolhidas uma a uma) ou <strong>aberto, sem login</strong> (quem vota se identifica pelo CPF, e cada CPF vota uma vez só).</p>
+        <button type="button" class="btn" id="btn-novo-colegiado">➕ Novo colegiado</button>
+      </div>
+      <div id="colegiados-lista"></div>
+      <div id="colegiados-vazio" class="cartao vazio" hidden><p>Nenhum colegiado criado ainda.</p></div>
+      <p class="alternativas"><button type="button" class="btn-link btn-voltar-inicio">← Voltar</button></p>
+    </section>
+
+    <section id="tela-colegiado-form" class="largo" hidden>
+      <form id="form-colegiado" class="cartao" novalidate>
+        <h1 id="colegiado-form-titulo">Novo colegiado</h1>
+        <label>Nome<input type="text" id="col-nome" maxlength="120" placeholder="Ex.: Colegiado de Mediadores"></label>
+        <label>Descrição <span class="sutil">(opcional)</span><textarea id="col-descricao" rows="2"></textarea></label>
+        <fieldset class="grupo">
+          <legend>Quem vota</legend>
+          <label class="alternativa"><input type="radio" name="col-modo" value="membros"><span><strong>Com login</strong>: pessoas cadastradas no Hub</span></label>
+          <label class="alternativa"><input type="radio" name="col-modo" value="aberto"><span><strong>Aberto, sem login</strong>: pelo endereço público, identificando-se pelo CPF</span></label>
+        </fieldset>
+        <div id="col-bloco-membros">
+          <fieldset class="grupo">
+            <legend>Perfis inteiros <span class="sutil">(todos que têm o perfil)</span></legend>
+            <div id="col-perfis" class="grade-opcoes"></div>
+          </fieldset>
+          <fieldset class="grupo">
+            <legend>E/ou pessoas escolhidas uma a uma</legend>
+            <input type="search" id="col-busca-pessoa" placeholder="Procurar por nome ou e-mail" aria-label="Procurar pessoa">
+            <div id="col-pessoas" class="lista-rolavel"></div>
+          </fieldset>
+          <p class="sutil dica-pergunta">Pode votar quem tiver um dos perfis marcados <strong>ou</strong> estiver marcado na lista de pessoas.</p>
+        </div>
+        <div id="col-bloco-aberto" hidden>
+          <div id="col-link-bloco" class="link-publico" hidden>
+            <p>Endereço para votar (mande para os participantes):</p>
+            <code id="col-link"></code>
+            <button type="button" class="btn btn-secundario" id="btn-copiar-link">Copiar endereço</button>
+          </div>
+          <p class="sutil dica-pergunta">O endereço é criado ao gravar. Qualquer pessoa com ele vota informando nome e CPF; o mesmo CPF não vota duas vezes na mesma matéria. O CPF não é guardado nem mostrado: o banco guarda só uma "impressão digital" dele.</p>
+          <label class="alternativa"><input type="checkbox" id="col-restringir"><span>Só podem votar os CPFs de uma lista</span></label>
+          <div id="col-bloco-cpfs" hidden>
+            <p id="col-qtd-cpfs" class="sutil"></p>
+            <label>Lista de CPFs <span class="sutil">(um por linha; o nome ao lado é opcional)</span>
+              <textarea id="col-cpfs" rows="5" placeholder="529.982.247-25; Maria Souza&#10;111.444.777-35; João Lima" autocomplete="off" spellcheck="false"></textarea>
+            </label>
+            <label class="alternativa"><input type="checkbox" id="col-cpfs-substituir"><span>Apagar a lista atual e ficar só com a que colei</span></label>
+          </div>
+        </div>
+        <label class="alternativa"><input type="checkbox" id="col-ativo" checked><span>Colegiado ativo</span></label>
+        <button type="submit" class="btn" id="btn-salvar-colegiado">💾 Gravar colegiado</button>
+        <button type="button" class="btn btn-secundario" id="btn-cancelar-colegiado">Cancelar</button>
+        <p id="msg-colegiado" class="mensagem" role="status"></p>
+        <p class="alternativas"><button type="button" class="btn-link perigo" id="btn-excluir-colegiado" hidden>Excluir colegiado</button></p>
+      </form>
+    </section>
+
+    <section id="tela-materia-form" class="largo" hidden>
+      <form id="form-materia" class="cartao" novalidate>
+        <h1 id="materia-form-titulo">Nova matéria</h1>
+        <p id="materia-colegiado" class="sutil"></p>
+        <p id="mat-aviso-votos" class="mensagem erro" hidden>⚠️ Esta matéria já recebeu votos. Mudar ou remover perguntas e alternativas pode fazer votos antigos deixarem de contar.</p>
+        <label>Ementa<textarea id="mat-ementa" rows="2" placeholder="Resumo objetivo da proposição"></textarea></label>
+        <div class="duas-colunas">
+          <label>Tipo<input type="text" id="mat-tipo" list="mat-tipos" placeholder="Ex.: Proposição"></label>
+          <label>Número da pauta<input type="text" id="mat-numero" placeholder="Ex.: 001/2026"></label>
+        </div>
+        <datalist id="mat-tipos"><option value="Proposição"><option value="Moção"><option value="Consulta"><option value="Eleição"><option value="Regimento"></datalist>
+        <label>Justificativa <span class="sutil">(opcional)</span><textarea id="mat-justificativa" rows="3"></textarea></label>
+        <div class="duas-colunas">
+          <label>Data inicial<input type="date" id="mat-ini"></label>
+          <label>Data final<input type="date" id="mat-fim"></label>
+        </div>
+        <p class="sutil dica-pergunta">Sem datas, a votação fica aberta até ser encerrada à mão.</p>
+        <fieldset class="grupo">
+          <legend>Perguntas da votação</legend>
+          <div id="mat-perguntas"></div>
+          <button type="button" class="btn btn-secundario" id="btn-add-pergunta">➕ Adicionar pergunta</button>
+        </fieldset>
+        <div class="duas-colunas">
+          <label>Comentário do votante
+            <select id="mat-comentario"><option value="opcional">Opcional</option><option value="obrigatorio">Obrigatório</option><option value="nao">Não permitir</option></select>
+          </label>
+          <label>Quem vê os comentários
+            <select id="mat-visibilidade"><option value="coordenacao">Só a gestão</option><option value="todos">Todos os votantes</option></select>
+          </label>
+        </div>
+        <fieldset class="grupo">
+          <legend>Encerramento</legend>
+          <label class="alternativa"><input type="checkbox" id="mat-encerrada"><span>Votação encerrada</span></label>
+          <label>Resultado <span class="sutil">(aparece para os votantes quando a votação estiver encerrada)</span><textarea id="mat-resultado" rows="2"></textarea></label>
+        </fieldset>
+        <label class="alternativa"><input type="checkbox" id="mat-ativa" checked><span>Matéria ativa</span></label>
+        <button type="submit" class="btn" id="btn-salvar-materia">💾 Gravar matéria</button>
+        <button type="button" class="btn btn-secundario" id="btn-cancelar-materia">Cancelar</button>
+        <p id="msg-materia" class="mensagem" role="status"></p>
+        <p class="alternativas"><button type="button" class="btn-link perigo" id="btn-excluir-materia" hidden>Excluir matéria</button></p>
+      </form>
+    </section>
+
+    <!-- Votação aberta, sem login (endereço ?votar=CODIGO) -->
+    <section id="tela-votacao-publica" class="largo" hidden>
+      <div class="cartao">
+        <h1 id="pub-titulo">Votação</h1>
+        <p id="pub-descricao" class="texto-livre sutil"></p>
+      </div>
+      <div class="cartao" id="pub-identificacao" hidden>
+        <h2>Quem está votando</h2>
+        <label>Nome<input type="text" id="pub-nome" autocomplete="name" maxlength="120"></label>
+        <label>CPF<input type="text" id="pub-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+        <p class="sutil dica" id="pub-dica-lista" hidden>Esta votação é só para os CPFs cadastrados pela organização.</p>
+        <p class="sutil dica">🔒 O CPF serve só para garantir um voto por pessoa. Ele não é mostrado a ninguém e não fica guardado: o sistema guarda apenas um código que não permite descobrir o número.</p>
+        <p id="msg-pub-identificacao" class="mensagem" role="status"></p>
+      </div>
+      <div id="pub-lista"></div>
+      <p class="alternativas"><a class="btn-link" href="./">Ir para o início do Hub</a></p>
     </section>
 
     <!-- Logado, mas ainda sem perfil definido -->
@@ -161,7 +323,7 @@
 
   <footer class="rodape">
     <button id="btn-instalar" class="btn-link" hidden>📲 Instalar como app</button>
-    <span id="versao">v. 07/12/2026 (5)</span>
+    <span id="versao">v. 10/12/2026 (6)</span>
   </footer>
 
   <script src="lib/supabase-2.120.0.js"></script>
