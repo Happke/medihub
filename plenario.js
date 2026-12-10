@@ -10,7 +10,7 @@
 let sb, $, mostrar, voltarInicio, enderecoBase;
 let souGestao = false;
 
-export const TELAS_PLENARIO = ['tela-plenario', 'tela-deliberadas', 'tela-painel', 'tela-forum', 'tela-colegiados',
+export const TELAS_PLENARIO = ['tela-plenario', 'tela-deliberadas', 'tela-painel', 'tela-forum', 'tela-foruns', 'tela-forum-livre-form', 'tela-colegiados',
   'tela-colegiado-form', 'tela-materia-form', 'tela-votacao-publica'];
 
 export function iniciarPlenario(opcoes) {
@@ -34,6 +34,11 @@ export function iniciarPlenario(opcoes) {
   $('mat-forum').onchange = () => { $('mat-forum-bloco').hidden = !$('mat-forum').checked; };
   $('form-forum').onsubmit = enviarForum;
   $('btn-forum-atualizar').onclick = () => abrirForum(forumAtual);
+  $('btn-abrir-foruns').onclick = abrirForuns;
+  $('btn-novo-forum').onclick = () => abrirFormForumLivre(null);
+  $('form-forum-livre').onsubmit = salvarForumLivre;
+  $('btn-cancelar-forum-livre').onclick = abrirForuns;
+  $('btn-excluir-forum-livre').onclick = excluirForumLivre;
   const cpfPub = $('pub-cpf');
   cpfPub.addEventListener('input', () => { cpfPub.value = mascaraCPF(cpfPub.value); });
 }
@@ -253,7 +258,8 @@ export async function temPlenario() {
   try {
     souGestao = !!(await rpc('eh_gestao'));
     const lista = await rpc('plenario_listar');
-    return souGestao || lista.length > 0;
+    if (souGestao || lista.length > 0) return true;
+    return (await rpc('foruns_listar')).length > 0;
   } catch (e) { return false; }
 }
 export function mostrarAtalhoGestao(eh) { souGestao = !!eh; $('btn-abrir-colegiados').hidden = !souGestao; }
@@ -362,7 +368,7 @@ function botaoForum(m, volta) {
   return el('button', { type: 'button', class: 'btn btn-secundario', text: `💬 Fórum de discussão (${ROTULO_FORUM[m.forum_estado] || ''})`,
     onclick: () => abrirForum({ id: m.id, volta }) });
 }
-function desenharMensagens(lista, podeModerar, recarregar) {
+function desenharMensagens(lista, podeModerar, recarregar, rpcOcultar) {
   if (!lista.length) return [el('div', { class: 'cartao vazio' }, el('p', { text: 'Nenhuma mensagem ainda.' }))];
   return [el('div', { class: 'cartao' }, lista.map((c) => {
     const caixa = el('div', { class: 'comentario' + (c.oculto ? ' oculto' : '') },
@@ -372,7 +378,7 @@ function desenharMensagens(lista, podeModerar, recarregar) {
       caixa.append(el('button', { type: 'button', class: 'btn-link', text: c.oculto ? 'Mostrar aos participantes' : 'Ocultar dos participantes',
         onclick: async (ev) => {
           ev.target.disabled = true;
-          try { await rpc('forum_ocultar', { p_mensagem: c.id, p_oculto: !c.oculto }); recarregar(); }
+          try { await rpc(rpcOcultar || 'forum_ocultar', { p_mensagem: c.id, p_oculto: !c.oculto }); recarregar(); }
           catch (e) { ev.target.textContent = erroTexto(e); }
         } }));
     }
@@ -389,10 +395,12 @@ async function abrirForum(qual) {
   const alvo = $('forum-mensagens');
   alvo.replaceChildren(el('p', { class: 'sutil centro', text: 'Carregando…' }));
   try {
-    const f = await rpc('forum_ler', { p_materia: qual.id });
-    $('forum-ementa').textContent = f.ementa;
-    $('forum-estado').textContent = textoEstadoForum(f.estado, f);
-    alvo.replaceChildren(...desenharMensagens(f.mensagens, f.pode_moderar, () => abrirForum(qual)));
+    const f = qual.livre ? await rpc('forum_livre_ler', { p_forum: qual.id }) : await rpc('forum_ler', { p_materia: qual.id });
+    $('forum-ementa').textContent = qual.livre ? f.titulo : f.ementa;
+    $('forum-descricao').textContent = (qual.livre && f.descricao) || '';
+    $('forum-descricao').hidden = !(qual.livre && f.descricao);
+    $('forum-estado').textContent = qual.livre ? textoEstadoForumLivre(f) : textoEstadoForum(f.estado, f);
+    alvo.replaceChildren(...desenharMensagens(f.mensagens, f.pode_moderar, () => abrirForum(qual), qual.livre ? 'forum_livre_ocultar' : 'forum_ocultar'));
     $('form-forum').hidden = !f.pode_escrever;
     if (f.estado === 'aberto' && !f.pode_escrever) alvo.append(el('p', { class: 'sutil centro', text: 'Você pode ler, mas só quem vota nesta matéria escreve.' }));
   } catch (e) {
@@ -405,7 +413,8 @@ async function enviarForum(ev) {
   if (!texto) return msg($('msg-forum'), 'Escreva a mensagem.', 'erro');
   $('btn-forum-enviar').disabled = true;
   try {
-    await rpc('forum_postar', { p_materia: forumAtual.id, p_texto: texto });
+    if (forumAtual.livre) await rpc('forum_livre_postar', { p_forum: forumAtual.id, p_texto: texto });
+    else await rpc('forum_postar', { p_materia: forumAtual.id, p_texto: texto });
     $('forum-texto').value = '';
     await abrirForum(forumAtual);
     window.scrollTo(0, document.body.scrollHeight);
@@ -469,6 +478,81 @@ function blocoForumPublico(m) {
     }
   });
   return detalhes;
+}
+
+// ---------------------------------------------------------------- FÓRUNS INDEPENDENTES (sem matéria)
+const ROTULO_FORUM_LIVRE = { aberto: ['Aberto', 'verde'], aguardando: ['Ainda não abriu', 'amarela'], encerrado: ['Encerrado: só consulta', 'cinza'], inativo: ['Inativo', 'cinza'] };
+function textoEstadoForumLivre(f) {
+  if (f.estado === 'aguardando') return f.data_inicio ? `Abre em ${dataBR(f.data_inicio)}` : 'Ainda não abriu';
+  if (f.estado === 'aberto') return f.data_fim ? `Aberto até ${dataBR(f.data_fim)}` : 'Aberto, sem prazo para fechar';
+  if (f.estado === 'encerrado') return `Encerrado${f.data_fim ? ' em ' + dataBR(f.data_fim) : ''}: só consulta`;
+  return 'Inativo (só a gestão vê)';
+}
+let forunsLivres = [];
+async function abrirForuns() {
+  mostrar('tela-foruns');
+  $('btn-novo-forum').hidden = !souGestao;
+  const alvo = $('foruns-lista');
+  alvo.replaceChildren(el('p', { class: 'sutil centro', text: 'Carregando…' }));
+  try {
+    forunsLivres = await rpc('foruns_listar');
+    $('foruns-vazio').hidden = forunsLivres.length > 0;
+    alvo.replaceChildren(...forunsLivres.map((f) => {
+      const [rot, cor] = ROTULO_FORUM_LIVRE[f.estado] || [f.estado, 'cinza'];
+      return el('article', { class: 'cartao' + (f.estado === 'inativo' ? ' inativo' : '') },
+        el('div', { class: 'linha-titulo' }, el('div', { class: 'linha-etiquetas' }, el('span', { class: 'etiqueta ' + cor, text: rot })),
+          souGestao ? el('button', { type: 'button', class: 'btn-link', text: 'Editar', onclick: () => abrirFormForumLivre(f) }) : null),
+        el('h2', { class: 'ementa', text: f.titulo }),
+        f.descricao ? el('p', { class: 'texto-livre sutil', text: f.descricao }) : null,
+        el('p', { class: 'sutil', text: textoEstadoForumLivre(f) + ` · ${f.mensagens} mensagem(ns)` + (f.ultima ? ` · última em ${dataHoraBR(f.ultima)}` : '') }),
+        souGestao ? el('p', { class: 'sutil', text: '👁️ Perfis: ' + (f.perfis_visiveis.length ? f.perfis_visiveis.map((v) => PERFIS[v] || v).join(', ') : 'nenhum (só a gestão)') }) : null,
+        el('button', { type: 'button', class: 'btn btn-secundario', text: f.estado === 'aberto' ? '💬 Entrar no fórum' : '💬 Ver fórum',
+          onclick: () => abrirForum({ id: f.id, livre: true, volta: abrirForuns }) }));
+    }));
+  } catch (e) {
+    alvo.replaceChildren(el('p', { class: 'mensagem erro', text: erroTexto(e) }));
+  }
+}
+let forumLivreEditando = null;
+function abrirFormForumLivre(f) {
+  forumLivreEditando = f;
+  mostrar('tela-forum-livre-form');
+  $('forum-livre-form-titulo').textContent = f ? 'Editar fórum' : 'Novo fórum';
+  $('fl-titulo').value = f ? f.titulo : '';
+  $('fl-descricao').value = f ? (f.descricao || '') : '';
+  $('fl-inicio').value = f ? (f.data_inicio || '') : '';
+  $('fl-fim').value = f ? (f.data_fim || '') : '';
+  $('fl-ativo').checked = f ? f.ativo : true;
+  $('btn-excluir-forum-livre').hidden = !f;
+  const marcados = new Set(f ? f.perfis_visiveis : []);
+  $('fl-perfis').replaceChildren(...Object.entries(PERFIS).map(([v, t]) => el('label', { class: 'alternativa' },
+    el('input', { type: 'checkbox', value: v, checked: marcados.has(v) }), el('span', {}, t))));
+  msg($('msg-forum-livre'), '');
+}
+async function salvarForumLivre(ev) {
+  ev.preventDefault();
+  const aviso = $('msg-forum-livre');
+  const dados = {
+    id: forumLivreEditando ? forumLivreEditando.id : null,
+    titulo: $('fl-titulo').value.trim(), descricao: $('fl-descricao').value.trim(),
+    perfis_visiveis: [...$('fl-perfis').querySelectorAll('input:checked')].map((i) => i.value),
+    data_inicio: $('fl-inicio').value || null, data_fim: $('fl-fim').value || null, ativo: $('fl-ativo').checked,
+  };
+  if (!dados.titulo) return msg(aviso, 'Dê um título ao fórum.', 'erro');
+  if (dados.data_inicio && dados.data_fim && dados.data_fim < dados.data_inicio) return msg(aviso, 'A data de fim não pode ser anterior à de início.', 'erro');
+  if (!dados.perfis_visiveis.length) return msg(aviso, 'Marque pelo menos um perfil: sem isso, só a gestão verá o fórum.', 'erro');
+  $('btn-salvar-forum-livre').disabled = true;
+  msg(aviso, 'Gravando…');
+  try { await rpc('forum_livre_salvar', { p: dados }); await abrirForuns(); }
+  catch (e) { msg(aviso, erroTexto(e), 'erro'); }
+  finally { $('btn-salvar-forum-livre').disabled = false; }
+}
+async function excluirForumLivre() {
+  const b = $('btn-excluir-forum-livre');
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.textContent = 'Toque de novo para excluir de vez'; return; }
+  delete b.dataset.confirmar; b.textContent = 'Excluir fórum';
+  try { await rpc('forum_livre_excluir', { p_id: forumLivreEditando.id }); abrirForuns(); }
+  catch (e) { msg($('msg-forum-livre'), erroTexto(e), 'erro'); }
 }
 
 // ---------------------------------------------------------------- GESTÃO: colegiados e matérias

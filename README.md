@@ -36,3 +36,9 @@ Portado do Colegiado de Mediadores do Nupemec (`plenario.js` + `supabase/005_ple
   resultado (a gestão vê a apuração o tempo todo).
 - Tudo passa por funções do banco (`hub.colegiado_*`, `hub.plenario_*`, `hub.publico_*`);
   as tabelas ficam fechadas.
+
+## Fóruns de discussão independentes
+
+`008_foruns_independentes.sql`: fóruns sem ligação com matéria. A gestão escolhe os perfis que
+veem (e escrevem, enquanto aberto) e o período (abre em / fecha em). Antes do período: ainda não
+abriu; depois: só consulta; "ativo" desmarcado: só a gestão vê. Só com login.
