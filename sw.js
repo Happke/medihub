@@ -1,7 +1,7 @@
 // Guarda as telas do Hub no aparelho para abrir rápido e funcionar como app.
 // Dados do banco (Supabase) NUNCA são guardados aqui: sempre vêm na hora.
 // Ao mudar qualquer arquivo do site, trocar a VERSAO para forçar atualização.
-const VERSAO = 'hub-2026-12-10-7';
+const VERSAO = 'hub-2026-12-10-8';
 const ARQUIVOS = [
   './', 'index.html', 'estilo.css', 'app.js', 'plenario.js', 'config.js', 'manifest.webmanifest',
   'lib/supabase-2.120.0.js',

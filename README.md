@@ -29,6 +29,9 @@ Portado do Colegiado de Mediadores do Nupemec (`plenario.js` + `supabase/005_ple
   com chave secreta em `hub.segredos`), e nunca aparece em tela.
 - **Quem pode ver** (sem votar): cada colegiado tem a lista de perfis que o acompanham no
   Plenário, nas Deliberadas e na apuração (`perfis_visiveis`, `006_...sql`). Quem vota sempre vê.
+- **Fórum de discussão por matéria** (`007_...sql`): abre numa data própria ou junto com a votação,
+  fecha com a votação e depois fica só para consulta de quem votou. Escreve quem vota; lê também
+  quem pode ver. No colegiado aberto, escreve e consulta com nome e CPF.
 - Resultado por alternativa só circula depois que a gestão marca "encerrada" e registra o
   resultado (a gestão vê a apuração o tempo todo).
 - Tudo passa por funções do banco (`hub.colegiado_*`, `hub.plenario_*`, `hub.publico_*`);
